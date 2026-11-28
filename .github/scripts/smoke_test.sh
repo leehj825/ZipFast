@@ -56,12 +56,18 @@ fi
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 adb shell am start -n "$PKG/.CrashActivity" --es zipfast.crash_report CI_check_of_the_crash_report_screen \
   || echo "::warning::could not start CrashActivity"
-sleep 5
-adb shell dumpsys activity activities > "$OUT/activities_crash.txt" 2>/dev/null
+# Poll up to 20s: a busy emulator (ad requests in flight) can be slow to show the screen.
+SHOWN=0
+for _ in $(seq 1 10); do
+  sleep 2
+  adb shell dumpsys activity activities > "$OUT/activities_crash.txt" 2>/dev/null
+  if grep -E "mResumedActivity|topResumedActivity" "$OUT/activities_crash.txt" | grep -q "CrashActivity"; then SHOWN=1; break; fi
+done
 adb exec-out screencap -p > "$OUT/crash_screen.png" 2>/dev/null
-if ! grep -E "mResumedActivity|topResumedActivity" "$OUT/activities_crash.txt" | grep -q "CrashActivity"; then
+if [ "$SHOWN" -ne 1 ]; then
   echo "::error::The crash report screen did not open"; exit 1
 fi
+
 # End to end: make the running app die with an uncaught exception (`am crash`) and check that
 # the crash handler opens the report screen.
 # The emulator's old Google Play services sometimes die and take dependent app processes with

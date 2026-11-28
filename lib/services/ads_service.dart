@@ -27,6 +27,10 @@ class AdUnits {
   /// testers must not generate live impressions or clicks.
   static const forceTestAds = bool.fromEnvironment('ZIPFAST_TEST_ADS');
 
+  /// `--dart-define=ZIPFAST_DIAGNOSTICS=true` shows the "Ad status" row in Settings in a release
+  /// build (the prerelease APK), so a missing ad can be explained without adb.
+  static const diagnostics = bool.fromEnvironment('ZIPFAST_DIAGNOSTICS');
+
   static String banner({required bool debug}) =>
       (debug || forceTestAds) ? bannerTest : bannerRelease;
 }

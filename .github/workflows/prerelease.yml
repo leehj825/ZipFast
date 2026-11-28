@@ -133,9 +133,10 @@ jobs:
       # Maven Central sometimes answers 429 / 5xx to shared runners. Retry with a growing
       # pause (this only helps with download errors; real build errors fail 3x fast).
       #
-      # APK: for sideloading and testers, so it shows Google's TEST ads (AdMob policy: never
-      # click or generate impressions on your own live ads).
-      - name: Build universal APK (test ads)
+      # APK: for installing directly. It uses the LIVE ad units like the store build, plus the
+      # "Ad status" diagnostics row in Settings (ZIPFAST_DIAGNOSTICS). AdMob policy: do not
+      # click your own live ads. (Emulators are test devices automatically, so CI is safe.)
+      - name: Build universal APK (live ads + ad diagnostics)
         run: |
           retry() {
             for attempt in 1 2 3; do
@@ -146,10 +147,10 @@ jobs:
             return 1
           }
           retry flutter build apk --release \
-            --dart-define=ZIPFAST_TEST_ADS=true \
+            --dart-define=ZIPFAST_DIAGNOSTICS=true \
             --build-number="${GITHUB_RUN_NUMBER}"
 
-      # AAB: the file for Google Play, so it uses the LIVE ad units (no test-ads define).
+      # AAB: the file for Google Play: live ad units and no diagnostics row.
       - name: Build app bundle (live ads, for Google Play)
         run: |
           retry() {
@@ -280,8 +281,8 @@ jobs:
           NOTES=$(cat <<NOTE
           **Prerelease** build of ZipFast ${{ needs.build.outputs.version }} (CI run #${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}).
 
-          - \`ZipFast-${TAG}-universal.apk\`: release APK for installing on any device. Shows Google **test ads**.
-          - \`ZipFast-${TAG}.aab\`: release app bundle for Google Play (uses the **live** ad units, so do not click its ads).
+          - \`ZipFast-${TAG}-universal.apk\`: release APK for installing on any device. Uses the **live** ad units (do not click its ads) and has an \\`Ad status\\` row in Settings.
+          - \`ZipFast-${TAG}.aab\`: release app bundle for Google Play (live ad units, no diagnostics row).
           - Both are signed with the release key. The APK was launched on Android 9, 12, 14 and 15 emulators before publishing.
           - Checksums: \`SHA256SUMS.txt\`.
           NOTE

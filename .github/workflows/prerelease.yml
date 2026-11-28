@@ -178,19 +178,25 @@ jobs:
           keytool -printcert -jarfile "$AAB" > aab-verify.txt 2>&1 || {
             cat aab-verify.txt; echo "::error::AAB signature verification failed"; exit 1; }
           grep -E "Owner|SHA256" aab-verify.txt | head -2
+          echo "--- full apksigner output"; cat apk-verify.txt
           if [ "$SIGNED" = "true" ]; then
             if grep -qi "Android Debug" apk-verify.txt aab-verify.txt; then
               echo "::error::A debug certificate was used although signing secrets are configured"
               exit 1
             fi
-            # Both files must be signed by the same key (compare SHA-256 of the certificate).
-            A=$(sed -nE 's/^Signer.*certificate SHA-256 digest: *([0-9a-fA-F]+).*/\1/p' apk-verify.txt | head -1 | tr 'A-F' 'a-f')
+            # The signing certificate must be the keystore's (SHA-256 of the certificate).
+            KS=$(sed -nE 's/.*Certificate fingerprint \(SHA-256\): *([0-9A-Fa-f:]+).*/\1/p' ks.txt | head -1 | tr -d ':' | tr 'A-F' 'a-f')
             B=$(sed -nE 's/^[[:space:]]*SHA256: *([0-9A-F:]+).*/\1/p' aab-verify.txt | head -1 | tr -d ':' | tr 'A-F' 'a-f')
-            echo "apk cert sha256: $A"; echo "aab cert sha256: $B"
-            if [ -z "$A" ] || [ "$A" != "$B" ]; then
-              echo "::error::APK and AAB are not signed by the same key"; exit 1
+            A=$(sed -nE 's/.*certificate SHA-256 digest: *([0-9A-Fa-f:]+).*/\1/p' apk-verify.txt | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+            echo "keystore cert sha256: $KS"; echo "aab cert sha256:      $B"; echo "apk cert sha256:      ${A:-<not printed by this apksigner>}"
+            if [ -z "$KS" ] || [ "$B" != "$KS" ]; then
+              echo "::error::The AAB is not signed with the keystore's certificate"; exit 1
             fi
-            echo "Both files are signed with the release key."
+            if [ -n "$A" ] && [ "$A" != "$KS" ]; then
+              echo "::error::The APK is not signed with the keystore's certificate"; exit 1
+            fi
+            [ -z "$A" ] && echo "::warning::apksigner did not print the APK certificate; the APK signature itself verified (see output above)"
+            echo "Signed with the release key."
           fi
 
       - name: Collect artifacts

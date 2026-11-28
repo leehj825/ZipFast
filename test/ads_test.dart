@@ -42,4 +42,69 @@ void main() {
       expect(tester.getSize(find.byType(AdBannerSlot)).height, 0, reason: 'supported=$supported');
     }
   });
+
+  group('consent retries', () {
+    late AdsService ads;
+    var previousSupported = AdsService.isSupported;
+    var previousDelays = AdsService.retryDelays;
+    setUp(() {
+      previousSupported = AdsService.isSupported;
+      previousDelays = AdsService.retryDelays;
+      AdsService.isSupported = () => true;
+      AdsService.retryDelays = const [Duration.zero, Duration.zero, Duration.zero];
+      ads = AdsService.forTesting();
+    });
+    tearDown(() {
+      AdsService.isSupported = previousSupported;
+      AdsService.retryDelays = previousDelays;
+    });
+
+    test('a failing consent request is retried until it works, then stops', () async {
+      var calls = 0;
+      ads.attemptOverride = () async {
+        calls++;
+        if (calls == 3) {
+          ads.ready.value = true; // the third try gets through
+          return false;
+        }
+        return true; // consent request failed (e.g. no network)
+      };
+      await ads.initialize();
+      expect(calls, 3);
+      expect(ads.ready.value, isTrue);
+    });
+
+    test('gives up after the retry budget (1 try + 3 retries)', () async {
+      var calls = 0;
+      ads.attemptOverride = () async {
+        calls++;
+        return true;
+      };
+      await ads.initialize();
+      expect(calls, 4);
+      expect(ads.ready.value, isFalse);
+    });
+
+    test('a declined consent is NOT retried (the form must not reappear behind the user)', () async {
+      var calls = 0;
+      ads.attemptOverride = () async {
+        calls++;
+        return false; // request worked, but consent does not allow ads
+      };
+      await ads.initialize();
+      expect(calls, 1);
+      expect(ads.ready.value, isFalse);
+    });
+
+    test('initialize runs only once', () async {
+      var calls = 0;
+      ads.attemptOverride = () async {
+        calls++;
+        return false;
+      };
+      await ads.initialize();
+      await ads.initialize();
+      expect(calls, 1);
+    });
+  });
 }

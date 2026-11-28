@@ -74,11 +74,21 @@ class _HomePageState extends State<HomePage> {
           _RecentTab(query: _query),
           FileBrowser(root: context.read<StorageService>().appFilesDir),
         ]),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => pickAndOpenArchive(context),
-          icon: const Icon(Icons.folder_open),
-          label: Text(l10n.openArchive),
-        ),
+        // "Open archive" belongs to the Recent tab. On the Files tab it would cover the
+        // selection action bar (share / move / delete), so it is hidden there.
+        floatingActionButton: Builder(builder: (context) {
+          final tabs = DefaultTabController.of(context);
+          return ListenableBuilder(
+            listenable: tabs,
+            builder: (context, _) => tabs.index == 0
+                ? FloatingActionButton.extended(
+                    onPressed: () => pickAndOpenArchive(context),
+                    icon: const Icon(Icons.folder_open),
+                    label: Text(l10n.openArchive),
+                  )
+                : const SizedBox.shrink(),
+          );
+        }),
         // The banner sits below the FAB with a safe margin; it never covers
         // content because it is part of the scaffold, not an overlay.
         bottomNavigationBar: const AdBannerSlot(),

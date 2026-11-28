@@ -285,7 +285,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get levelNormal => 'Normal';
 
   @override
-  String get levelMaximum => 'Maximum';
+  String get levelMaximum => 'Max';
 
   @override
   String get passwordProtect => 'Password lock (AES-256)';

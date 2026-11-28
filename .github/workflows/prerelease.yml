@@ -281,7 +281,7 @@ jobs:
           NOTES=$(cat <<NOTE
           **Prerelease** build of ZipFast ${{ needs.build.outputs.version }} (CI run #${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA::7}).
 
-          - \`ZipFast-${TAG}-universal.apk\`: release APK for installing on any device. Uses the **live** ad units (do not click its ads) and has an \\`Ad status\\` row in Settings.
+          - \`ZipFast-${TAG}-universal.apk\`: release APK for installing on any device. Uses the **live** ad units (do not click its ads) and has an \`Ad status\` row in Settings.
           - \`ZipFast-${TAG}.aab\`: release app bundle for Google Play (live ad units, no diagnostics row).
           - Both are signed with the release key. The APK was launched on Android 9, 12, 14 and 15 emulators before publishing.
           - Checksums: \`SHA256SUMS.txt\`.

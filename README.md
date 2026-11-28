@@ -55,6 +55,8 @@ which the product promises; 7-Zip does both, and also reads RAR5 and creates 7Z.
   same `net.sf.sevenzipjbinding` API) is declared but could not be resolved there. Run
   `flutter build apk` first; if that artifact or its version is unavailable, adjust the coordinates in
   `android/app/build.gradle.kts`. If you turn on R8/minify, keep `net.sf.sevenzipjbinding.**` (JNI).
+* **16 KB page alignment (Google Play):** `lib7-Zip-JBinding.so` has 4 KB segment alignment, so Play will
+  flag the bundle for Android 15+. Needs an upstream build with 16 KB alignment.
 * `.z01`-style split ZIPs are routed to 7-Zip but untested; `.zip.001` is the supported split-ZIP form.
 * RAR with encrypted data and multi-volume RAR (`.part1.rar`) are untested: no free tool can create RAR
   fixtures, so tests use hand-built stored RAR4/RAR5 files.
@@ -68,8 +70,6 @@ which the product promises; 7-Zip does both, and also reads RAR5 and creates 7Z.
   screen only; never over dialogs, progress or archive work, and the FAB floats above it.
   App ID `ca-app-pub-4400173019354346~7131341860` (manifest meta-data, required or the app crashes at
   start); banner unit `ca-app-pub-4400173019354346/9123080380` (`lib/services/ads_service.dart`).
-* A rewarded unit (`ca-app-pub-4400173019354346/8092410605`) is stored in `AdUnits` but **not shown
-  anywhere yet**: it needs a reward the user knowingly opts into (e.g. hide the banner for 24 hours).
 * **Consent first:** the Google UMP consent form runs before the SDK initializes; no ad request is made
   until consent allows it. Where Google requires it, Settings shows **Ad privacy settings** to change the
   choice. A failed load or no consent means the banner takes no space.
@@ -79,6 +79,25 @@ which the product promises; 7-Zip does both, and also reads RAR5 and creates 7Z.
 * Before a Play release: declare ads and the advertising ID in **Data safety**, answer the *Ads* and
   *Target audience* (not child-directed) forms, and host `app-ads.txt` on the developer website. The
   plugin adds the `AD_ID` permission. The INTERNET permission exists only for ads; archives never use it.
+
+## Release builds and signing
+
+Each push builds, in `.github/workflows/prerelease.yml`:
+
+* `ZipFast-<tag>-universal.apk`: release APK for sideloading, **test ads** (`ZIPFAST_TEST_ADS=true`);
+* `ZipFast-<tag>.aab`: release app bundle for Google Play, **live ad units**;
+* `SHA256SUMS.txt`.
+
+Both are signed with the key stored in the repository secrets `KEYSTORE_B64` (the `.jks`, base64),
+`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The workflow writes `android/key.properties` and
+`android/app/upload-keystore.jks` (both git-ignored), opens the keystore early with a clear error if the
+secrets do not match, then checks that neither file carries the debug certificate and that the APK and AAB
+use the same key. Without the secrets (forks, local builds) the release build falls back to the debug key.
+Keep the keystore and its passwords backed up somewhere safe: Play App Signing uses this as the *upload*
+key, and losing it means a reset request to Google.
+
+Before a Play release: the bundled 7-Zip-JBinding native library is 4 KB page-aligned, and Google Play
+requires 16 KB support for apps targeting Android 15+; it has to be replaced or rebuilt (see "Not done yet").
 
 ## Where files live, and getting them out
 

@@ -170,20 +170,26 @@ jobs:
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           APK=build/app/outputs/flutter-apk/app-release.apk
           AAB=build/app/outputs/bundle/release/app-release.aab
-          echo "--- APK certificate"
-          "$APKSIGNER" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)" | tee apk-cert.txt
-          echo "--- AAB certificate"
-          keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256" | head -2 | tee aab-cert.txt
+          echo "--- APK (apksigner)"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > apk-verify.txt 2>&1 || {
+            cat apk-verify.txt; echo "::error::APK signature verification failed"; exit 1; }
+          grep -E "^Verified using|^Signer #1 certificate (DN|SHA-256)" apk-verify.txt
+          echo "--- AAB (keytool)"
+          keytool -printcert -jarfile "$AAB" > aab-verify.txt 2>&1 || {
+            cat aab-verify.txt; echo "::error::AAB signature verification failed"; exit 1; }
+          grep -E "Owner|SHA256" aab-verify.txt | head -2
           if [ "$SIGNED" = "true" ]; then
-            if grep -qi "Android Debug" apk-cert.txt aab-cert.txt; then
+            if grep -qi "Android Debug" apk-verify.txt aab-verify.txt; then
               echo "::error::A debug certificate was used although signing secrets are configured"
               exit 1
             fi
-            # Both files must be signed by the same key.
-            A=$(grep -oE "[0-9a-fA-F:]{64,}|[0-9a-f]{64}" apk-cert.txt | head -1 | tr -d ':' | tr 'A-F' 'a-f')
-            B=$(grep -oE "[0-9A-F:]{95}" aab-cert.txt | head -1 | tr -d ':' | tr 'A-F' 'a-f')
-            echo "apk sha256: $A"; echo "aab sha256: $B"
-            [ -n "$A" ] && [ "$A" = "$B" ] || { echo "::error::APK and AAB are not signed by the same key"; exit 1; }
+            # Both files must be signed by the same key (compare SHA-256 of the certificate).
+            A=$(sed -nE 's/^Signer #1 certificate SHA-256 digest: *([0-9a-fA-F]+).*/\1/p' apk-verify.txt | head -1 | tr 'A-F' 'a-f')
+            B=$(sed -nE 's/^[[:space:]]*SHA256: *([0-9A-F:]+).*/\1/p' aab-verify.txt | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+            echo "apk cert sha256: $A"; echo "aab cert sha256: $B"
+            if [ -z "$A" ] || [ "$A" != "$B" ]; then
+              echo "::error::APK and AAB are not signed by the same key"; exit 1
+            fi
             echo "Both files are signed with the release key."
           fi
 

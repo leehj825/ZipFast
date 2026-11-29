@@ -605,7 +605,7 @@ abstract class AppLocalizations {
   /// No description provided for @levelMaximum.
   ///
   /// In en, this message translates to:
-  /// **'Maximum'**
+  /// **'Max'**
   String get levelMaximum;
 
   /// No description provided for @passwordProtect.

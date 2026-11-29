@@ -140,13 +140,13 @@ class SettingsPage extends StatelessWidget {
                 .showSnackBar(SnackBar(content: Text(l10n.cacheCleared)));
           },
         ),
-        // Test builds only: why is there no ad?
-        if (kDebugMode || AdUnits.forceTestAds)
+        // Test / prerelease builds only: why is there no ad?
+        if (kDebugMode || AdUnits.forceTestAds || AdUnits.diagnostics)
           ValueListenableBuilder<String>(
             valueListenable: AdsService.instance.status,
             builder: (context, status, _) => ListTile(
               leading: const Icon(Icons.campaign_outlined),
-              title: const Text('Ad status (test builds only)'),
+              title: const Text('Ad status (prerelease builds only)'),
               subtitle: SelectableText(status),
             ),
           ),

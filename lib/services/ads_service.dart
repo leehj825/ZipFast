@@ -27,6 +27,10 @@ class AdUnits {
   /// testers must not generate live impressions or clicks.
   static const forceTestAds = bool.fromEnvironment('ZIPFAST_TEST_ADS');
 
+  /// `--dart-define=ZIPFAST_DIAGNOSTICS=true` shows the "Ad status" row in Settings in a release
+  /// build (the prerelease APK), so a missing ad can be explained without adb.
+  static const diagnostics = bool.fromEnvironment('ZIPFAST_DIAGNOSTICS');
+
   static String banner({required bool debug}) =>
       (debug || forceTestAds) ? bannerTest : bannerRelease;
 }
@@ -41,6 +45,10 @@ class AdUnits {
 /// requests. Off Android everything is a no-op.
 class AdsService {
   AdsService._();
+
+  /// A fresh instance for tests (the app uses [instance]).
+  @visibleForTesting
+  AdsService.forTesting();
   static final AdsService instance = AdsService._();
 
   /// Whether ads are supported here (Android). Tests can replace it.
@@ -63,6 +71,19 @@ class AdsService {
 
   bool _started = false;
 
+  /// Pauses before each retry when the consent request itself failed (no network at launch).
+  /// Overridable so tests do not wait.
+  @visibleForTesting
+  static List<Duration> retryDelays = const [
+    Duration(seconds: 20),
+    Duration(seconds: 60),
+    Duration(seconds: 120),
+  ];
+
+  /// Replaces one consent + init attempt in tests. Returns true if the consent request failed.
+  @visibleForTesting
+  Future<bool> Function()? attemptOverride;
+
   Future<void> initialize() async {
     if (_started) return;
     if (!isSupported()) {
@@ -70,7 +91,24 @@ class AdsService {
       return;
     }
     _started = true;
+    // A transient network error while asking for consent used to leave ads off for the whole
+    // session. Retry the request (only when it FAILED: a declined consent is not retried, so
+    // the form is never shown again behind the user's back).
+    for (var attempt = 0; attempt <= retryDelays.length; attempt++) {
+      if (attempt > 0) {
+        final delay = retryDelays[attempt - 1];
+        report('Ads: consent request failed, retrying in ${delay.inSeconds}s');
+        await Future<void>.delayed(delay);
+      }
+      final failed = await (attemptOverride ?? _attempt)();
+      if (ready.value || !failed) return;
+    }
+  }
+
+  /// One consent + SDK-init attempt. Returns true if the consent request itself failed.
+  Future<bool> _attempt() async {
     report('Ads: asking for consent…');
+    var requestFailed = false;
     try {
       final done = Completer<void>();
       ConsentInformation.instance.requestConsentInfoUpdate(
@@ -81,19 +119,23 @@ class AdsService {
           });
         },
         (error) {
+          requestFailed = true;
           report('Ads: consent info update failed (${error.errorCode}): ${error.message}');
           if (!done.isCompleted) done.complete(); // offline etc.: fall back to stored consent
         },
       );
       // A consent form that never reports back must not block ads forever.
       await done.future.timeout(const Duration(seconds: 15), onTimeout: () {
+        requestFailed = true;
         report('Ads: consent step timed out, continuing');
       });
       await _refresh();
     } catch (e) {
       // Ads are optional; never let them break the app.
       report('Ads: initialization failed: $e');
+      requestFailed = true;
     }
+    return requestFailed;
   }
 
   /// Opens the consent form again so the user can change their choice.

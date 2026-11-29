@@ -1,0 +1,38 @@
+ZipFast opens, previews and creates archives on your phone. Archives are processed on the device, there is no account, and the only ad is a small banner on the home screen: no fullscreen ads, ever.
+
+OPEN ALMOST ANY ARCHIVE
+• ZIP, RAR and RAR5, 7Z, TAR, TAR.GZ, TAR.BZ2, TAR.XZ, GZ, BZ2, XZ, ISO and CAB
+• Split archives: .7z.001 and .zip.001 volume sets open as one archive, starting from any volume
+• Password-protected files: ZIP (AES-256) and 7Z (including encrypted file names)
+• Open straight from Gmail, your browser, chat apps or a file manager with "Open with ZipFast"
+
+FIX GARBLED FILE NAMES
+Archives made on a PC with a Korean, Japanese or Chinese system language often show broken names. Switch the name encoding to CP949, Shift-JIS, GBK or UTF-8 and the names are repaired right away (ZIP files).
+
+LOOK INSIDE FIRST
+• Browse folders inside the archive without extracting it
+• Preview images and text files directly from the archive
+• Tick just the files or folders you want and extract only those
+• Choose where files go: a new folder, the same folder, or any folder in ZipFast's storage
+• Choose what happens to files that already exist: skip, overwrite or rename
+
+CREATE ARCHIVES
+• ZIP, 7Z and TAR.GZ
+• Four compression levels, from store-only to maximum
+• AES-256 password protection for ZIP and 7Z
+• Split big archives into 10 MB, 25 MB, 100 MB or custom-size volumes
+
+MANAGE YOUR FILES
+• A built-in Files tab for everything you extract or create
+• Open files in other apps, share them, rename, move, delete and make folders
+• "Save a copy to…" sends files to any folder you pick with Android's folder picker, with no storage permission needed
+
+BUILT TO BE SAFE
+• Archives that try to write outside the target folder (the "Zip Slip" trick) are blocked
+• Big archives are processed without freezing the app, and any job can be cancelled
+• Light and dark themes
+• English and Korean (한국어)
+
+Extracting RAR archives is supported; creating RAR archives is not.
+
+Ads and privacy: ZipFast shows one banner ad on the home screen, served by Google AdMob. Where required, you are asked for consent first, and you can change your choice later in Settings. Your archives and files are never uploaded.

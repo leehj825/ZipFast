@@ -329,17 +329,19 @@ class _ViewerPageState extends State<ViewerPage> {
                   itemBuilder: (context, i) {
                     final n = nodes[i];
                     final checked = isPathSelected(n.path, _selected);
+                    final details = [
+                      if (!n.isDirectory) formatBytes(n.size),
+                      if (n.modified != null)
+                        formatDate(n.modified!, Localizations.localeOf(context).toString()),
+                    ].join(' · ');
                     return ListTile(
                       leading: Icon(
                         n.isDirectory ? Icons.folder : _iconFor(n.name),
                         color: n.isDirectory ? ZipFastColors.lockAmber : null,
                       ),
                       title: Text(n.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text([
-                        if (!n.isDirectory) formatBytes(n.size),
-                        if (n.modified != null)
-                          formatDate(n.modified!, Localizations.localeOf(context).toString()),
-                      ].join(' · ')),
+                      // No empty second line for folders without a date (it pushed the title up).
+                      subtitle: details.isEmpty ? null : Text(details),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         if (n.encrypted)
                           const Icon(Icons.lock, size: 18, color: ZipFastColors.lockAmber),

@@ -73,8 +73,8 @@ which the product promises; 7-Zip does both, and also reads RAR5 and creates 7Z.
 * **Consent first:** the Google UMP consent form runs before the SDK initializes; no ad request is made
   until consent allows it. Where Google requires it, Settings shows **Ad privacy settings** to change the
   choice. A failed load or no consent means the banner takes no space.
-* **Test ads outside the store:** debug builds and any build with `--dart-define=ZIPFAST_TEST_ADS=true`
-  (the GitHub prerelease workflow) use Google's test unit. Clicking your own live ads can get an AdMob
+* **Test ads:** debug builds and any build with `--dart-define=ZIPFAST_TEST_ADS=true` use Google's test
+  unit; the prerelease APK/AAB use the live unit (emulators are treated as test devices by Google). Clicking your own live ads can get an AdMob
   account banned. A Play build is made without that define so it uses the live unit.
 * Before a Play release: declare ads and the advertising ID in **Data safety**, answer the *Ads* and
   *Target audience* (not child-directed) forms, and host `app-ads.txt` on the developer website. The
@@ -84,8 +84,9 @@ which the product promises; 7-Zip does both, and also reads RAR5 and creates 7Z.
 
 Each push builds, in `.github/workflows/prerelease.yml`:
 
-* `ZipFast-<tag>-universal.apk`: release APK for sideloading, **test ads** (`ZIPFAST_TEST_ADS=true`);
-* `ZipFast-<tag>.aab`: release app bundle for Google Play, **live ad units**;
+* `ZipFast-<tag>-universal.apk`: release APK for installing directly, **live ad units** plus the *Ad status*
+  row in Settings (`ZIPFAST_DIAGNOSTICS=true`);
+* `ZipFast-<tag>.aab`: release app bundle for Google Play, live ad units, no diagnostics row;
 * `SHA256SUMS.txt`.
 
 Both are signed with the key stored in the repository secrets `KEYSTORE_B64` (the `.jks`, base64),

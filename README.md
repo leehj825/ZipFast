@@ -55,8 +55,6 @@ which the product promises; 7-Zip does both, and also reads RAR5 and creates 7Z.
   same `net.sf.sevenzipjbinding` API) is declared but could not be resolved there. Run
   `flutter build apk` first; if that artifact or its version is unavailable, adjust the coordinates in
   `android/app/build.gradle.kts`. If you turn on R8/minify, keep `net.sf.sevenzipjbinding.**` (JNI).
-* **16 KB page alignment (Google Play):** `lib7-Zip-JBinding.so` has 4 KB segment alignment, so Play will
-  flag the bundle for Android 15+. Needs an upstream build with 16 KB alignment.
 * `.z01`-style split ZIPs are routed to 7-Zip but untested; `.zip.001` is the supported split-ZIP form.
 * RAR with encrypted data and multi-volume RAR (`.part1.rar`) are untested: no free tool can create RAR
   fixtures, so tests use hand-built stored RAR4/RAR5 files.
@@ -97,8 +95,11 @@ use the same key. Without the secrets (forks, local builds) the release build fa
 Keep the keystore and its passwords backed up somewhere safe: Play App Signing uses this as the *upload*
 key, and losing it means a reset request to Google.
 
-Before a Play release: the bundled 7-Zip-JBinding native library is 4 KB page-aligned, and Google Play
-requires 16 KB support for apps targeting Android 15+; it has to be replaced or rebuilt (see "Not done yet").
+Google Play checks two things that CI now enforces on every build (the build fails otherwise):
+* **16 KB memory pages:** every 64-bit native library must be 16 KB aligned (`.github/scripts/check_16kb.py`).
+  7-Zip-JBinding-4Android 16.02-2.03 is the first release that is; 2.02 was not.
+* **No photo/video permissions:** `open_filex` declares `READ_MEDIA_*`, which Play answers with a "photo and
+  video permissions" declaration form. The manifest removes them (`tools:node="remove"`) and CI checks the APK.
 
 ## Where files live, and getting them out
 

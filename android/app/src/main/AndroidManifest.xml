@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!--
       No broad storage permission on purpose (Google Play restricts it).
       Results live in the app's own folder, which the in-app file browser manages;
@@ -8,6 +9,17 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+
+    <!--
+      Photo / video / audio permissions are NOT used: files come through the system picker and
+      share/open go through FileProvider. The open_filex plugin declares them, and Google Play then
+      demands a "photo and video permissions" declaration, so they are stripped from the merged
+      manifest. (CI fails the build if any READ_MEDIA_* permission comes back.)
+    -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove" />
 
     <!-- Needed only by the ad banner; archives are processed offline. -->
     <uses-permission android:name="android.permission.INTERNET" />

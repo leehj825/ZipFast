@@ -179,7 +179,17 @@ jobs:
           keytool -printcert -jarfile "$AAB" > aab-verify.txt 2>&1 || {
             cat aab-verify.txt; echo "::error::AAB signature verification failed"; exit 1; }
           grep -E "Owner|SHA256" aab-verify.txt | head -2
+          # Google Play: every 64-bit native library must support 16 KB memory pages.
+          echo "--- 16 KB page alignment (APK)"; python3 .github/scripts/check_16kb.py "$APK"
+          echo "--- 16 KB page alignment (AAB)"; python3 .github/scripts/check_16kb.py "$AAB"
           echo "--- full apksigner output"; cat apk-verify.txt
+          # Google Play rejects apps that declare photo/video permissions without a declaration.
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT2" dump permissions "$APK" > apk-permissions.txt
+          echo "--- permissions"; cat apk-permissions.txt
+          if grep -q "READ_MEDIA_" apk-permissions.txt; then
+            echo "::error::The APK declares READ_MEDIA_* permissions (Google Play photo/video policy)"; exit 1
+          fi
           if [ "$SIGNED" = "true" ]; then
             if grep -qi "Android Debug" apk-verify.txt aab-verify.txt; then
               echo "::error::A debug certificate was used although signing secrets are configured"
